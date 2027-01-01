@@ -1,0 +1,314 @@
+# MCM-16 in the fm1-base host simulator.
+# Build + run (see ../../README.md):
+#   cd path/to/fm1-base
+#   python3 tools/build.py path/to/mcm-16/firmware/app --host
+#   firmware/app/build/host/mcm-16_host \
+#       firmware/app/tests/sim.txt /tmp/mm16sim
+#
+# Defaults: 16 tracks, volume 100, pan center (64), FX 0,
+# track n on channel n, master 100 on channel 1, CC 7/10/91/93,
+# MMC ID 127, clock on, 120.0 BPM, scene 1.
+
+# --- Home page: stays until a button selects something ---
+wait 600
+expect home 1
+expect page 0
+expect selected 1
+expect vol1 100
+expect pan1 64
+expect fx11 0
+shot home.png
+wait 3000
+expect home 1
+spin K1 5
+expect home 1
+expect vol1 100
+key 7 down
+wait 120
+key 7 up
+expect home 1
+tap SEQ
+wait 60
+expect page 1
+expect mixer 1
+shot mixer.png
+tap GLO
+wait 60
+expect home 1
+tap SEQ
+wait 60
+expect page 1
+
+# --- K1-K4 send their CCs at once (2 steps per detent) ---
+out
+spin K1 5
+wait 60
+expect vol1 110
+expect_out USB B0 07 6E
+spin K2 3
+wait 60
+expect pan1 70
+expect_out USB B0 0A 46
+spin K2 -3
+wait 60
+expect pan1 64
+spin K2 -1
+wait 60
+expect pan1 62
+spin K2 2
+wait 60
+expect pan1 64
+expect_out USB B0 0A 40
+spin K3 10
+wait 60
+expect fx11 20
+expect_out USB B0 5B 14
+spin K4 5
+wait 60
+expect fx21 10
+expect_out USB B0 5D 0A
+
+# --- SELECT picks the track; its channel carries the CCs ---
+spin SELECT 4
+wait 60
+expect selected 5
+expect channel5 5
+out
+spin K1 -10
+wait 60
+expect vol5 80
+expect_out USB B4 07 50
+
+# --- Mute sends CC7=0; knob moves stored value silently;
+#     unmute restores it ---
+out
+tap LFO
+wait 60
+expect muted5 1
+expect effvol5 0
+expect_out USB B4 07 00
+out
+spin K1 5
+wait 60
+expect vol5 90
+expect effvol5 0
+expect_no_out USB B4 07 5A
+out
+tap LFO
+wait 60
+expect muted5 0
+expect effvol5 90
+expect_out USB B4 07 5A
+
+# --- Solo mutes the others; clearing restores them ---
+spin SELECT -4
+wait 60
+expect selected 1
+out
+tap SEL
+wait 60
+expect solo1 1
+expect effvol5 0
+expect_out USB B4 07 00
+out
+tap SEL
+wait 60
+expect solo1 0
+expect effvol5 90
+expect_out USB B4 07 5A
+
+# --- MASTER is SELECT past track 16; K1 = master volume ---
+spin SELECT 16
+wait 60
+expect selected 17
+out
+spin K1 -5
+wait 60
+expect master 90
+expect master_chan 1
+expect_out USB B0 07 5A
+out
+tap LFO
+wait 60
+expect master_muted 1
+expect_out USB B0 07 00
+out
+tap LFO
+wait 60
+expect master_muted 0
+expect_out USB B0 07 5A
+spin SELECT -16
+wait 60
+expect selected 1
+
+# --- Scenes: SAVE stores, PRESET recalls and sends all ---
+tap SAVE
+wait 60
+expect scene 1
+expect dirty 0
+spin K1 -5
+wait 60
+expect vol1 100
+out
+spin PRESET 1
+wait 500
+expect scene 2
+expect vol1 100
+expect fx11 0
+expect master 100
+expect queue 0
+expect_out USB B0 5B 00
+expect_out USB BF 07 64
+out
+spin PRESET -1
+wait 500
+expect scene 1
+expect vol1 110
+expect fx11 20
+expect master 90
+expect_out USB B0 07 6E
+expect_out USB B0 5B 14
+
+# --- Transport: REC = START (FA + MMC Play), clock runs;
+#     FX = STOP (FC + MMC Stop), clock halts ---
+out
+tap REC
+wait 60
+expect playing 1
+expect_out USB FA 00 00
+expect_out USB F0 7F 7F
+expect_out USB 06 02 F7
+wait 1000
+expect clocks_sent >40
+expect clocks_sent <56
+out
+tap FX
+wait 60
+expect playing 0
+expect_out USB FC 00 00
+expect_out USB 06 01 F7
+wait 1000
+expect clocks_sent <56
+
+# --- PLAY = Continue (FB + MMC Play) ---
+out
+tap PLAY
+wait 60
+expect playing 1
+expect_out USB FB 00 00
+expect_out USB 06 02 F7
+tap FX
+wait 60
+expect playing 0
+
+# --- Tempo: ALGO knob, then tap tempo on SEQ ---
+spin ALGO 10
+wait 60
+expect bpm_x10 1300
+spin ALGO -10
+wait 60
+expect bpm_x10 1200
+tap SEQ
+wait 420
+tap SEQ
+wait 60
+expect bpm_x10 >1100
+expect bpm_x10 <1300
+
+# --- Setup: reassign FX1 CC, gear hears values on the new CC ---
+tap EDIT
+wait 60
+expect page 2
+expect setup 1
+shot setup.png
+spin SELECT 2
+wait 60
+expect setup_row 2
+out
+spin PRESET 1
+wait 500
+expect cc_fx1 92
+expect_out USB B0 5C 14
+spin PRESET -1
+wait 500
+expect cc_fx1 91
+
+# --- Setup: track 1 moves to channel 2 ---
+spin SELECT 2
+wait 60
+expect setup_row 4
+spin PRESET 1
+wait 300
+expect channel1 2
+tap EDIT
+wait 60
+expect page 1
+out
+spin K1 1
+wait 60
+expect vol1 112
+expect_out USB B1 07 70
+
+# --- FOLLOW IN: matching CCs move strips, never echoed ---
+out
+midi B1 07 33
+wait 60
+expect vol1 51
+expect follow_count >0
+expect_no_out USB B1 07 33
+midi B1 0A 20
+wait 60
+expect pan1 32
+
+# --- MIDI THRU: TRS in goes out USB; USB in is not echoed ---
+out
+midi TRS 90 3C 64
+wait 60
+expect_out USB 90 3C 64
+expect thru_count >0
+out
+midi 90 3E 64
+wait 60
+expect_no_out USB 90 3E 64
+midi 80 3E 00
+wait 60
+
+# --- ENV = SEND ALL snapshot ---
+out
+tap ENV
+wait 500
+expect queue 0
+expect_out USB BF 5D 00
+expect_out USB B1 07 33
+
+# --- ARP clears mute/solo everywhere ---
+tap LFO
+wait 60
+expect muted1 1
+expect effvol1 0
+tap ARP
+wait 60
+expect muted1 0
+expect effvol1 51
+
+# --- Autosave, then reboot: mixer + settings persist ---
+wait 1500
+expect dirty 0
+expect saves >0
+reboot
+wait 600
+expect home 1
+tap SEQ
+wait 60
+expect page 1
+expect vol1 51
+expect pan1 32
+expect channel1 2
+expect master 90
+expect scene 1
+expect cc_fx1 91
+expect selected 1
+shot mixer_after_reboot.png
+tap GLO
+wait 60
+expect home 1

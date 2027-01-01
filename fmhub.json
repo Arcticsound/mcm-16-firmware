@@ -1,0 +1,11 @@
+{
+  "what": "16-track MIDI mixer controller: volume, pan, Effect 1 and Effect 2 sends on every track, mute/solo, master volume, 8 scenes, STOP/PLAY/START transport with clock and MMC. USB, USB host and Bluetooth MIDI. Makes no sound - it drives your mixer, recorder or DAW.",
+  "author": "John (JCB Designs)",
+  "kinds": [
+    "other"
+  ],
+  "image": "docs/card.png",
+  "color": "#3FA7FF",
+  "sounds": "none",
+  "verify": "hub-58271e8e"
+}

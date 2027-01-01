@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCM-16 MIDI Controller Mixer for Windows</title>
+<style>
+:root{--bg:#10131a;--panel:#1a1f2b;--panel2:#222939;--ink:#eef2f8;--muted:#a9b6ca;
+--blue:#3fa7ff;--yellow:#ffd75e;--red:#ff5470;--green:#53d769;--purple:#c792ff;--orange:#ffb35e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif;font-size:16px}
+button{background:var(--panel2);color:var(--ink);border:1px solid #3a465f;border-radius:8px;
+padding:9px 14px;font-size:15px;cursor:pointer;min-height:44px}
+button:hover{border-color:var(--blue)}
+button.on{background:var(--blue);color:#06121f;font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+input,select{background:#0d1017;color:var(--ink);border:1px solid #3a465f;border-radius:6px;padding:7px;font-size:15px}
+input[type=number]{width:70px}
+input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
+label{color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--panel);
+border-bottom:2px solid var(--blue);flex-wrap:wrap}
+header h1{font-size:22px;margin:0;line-height:1.15}
+header h1 span{color:var(--blue)}
+header .subtitle{color:var(--yellow);font-weight:700;font-size:22px;line-height:1.15}
+header .by{color:var(--muted)}
+main{padding:14px 12px 40px;width:100%;margin:0 auto}
+.panel{background:var(--panel);border:1px solid #2c3549;border-radius:12px;padding:12px;margin-bottom:14px}
+.panel h2{margin:0 0 10px;font-size:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+#status{background:#0d2b1a;border:1px solid #2c6e49;border-radius:10px;padding:12px 14px;
+font-size:17px;margin-bottom:14px;min-height:50px}
+#status.warn{background:#2b1a0d;border-color:#6e4a2c}
+.big{font-size:19px;padding:13px 24px;font-weight:700}
+#playBtn{border-color:var(--green)} #startBtn{border-color:var(--blue)} #stopBtn{border-color:var(--red)}
+#playBtn.on{background:var(--green);color:#061f0d}
+#startBtn.on{background:var(--blue);color:#06121f}
+#learnBtn.on,#saveModeBtn.on{background:var(--yellow);color:#221a00;border-color:var(--yellow)}
+small{color:var(--muted)}
+#mixerWrap{overflow-x:auto;padding-bottom:6px}
+#mixer{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:6px;min-width:1466px}
+.strip{background:linear-gradient(180deg,#1e2534,#161b26);border:1px solid #2c3549;border-radius:10px;
+padding:8px 6px;text-align:center;min-width:0}
+.strip.dim{opacity:.55}
+.strip.learnPick{outline:3px solid var(--yellow);cursor:pointer}
+.strip h3{margin:0 0 5px;font-size:15px;white-space:nowrap}
+.strip h3 span{color:var(--blue)}
+.strip .chRow{margin-bottom:6px}
+.strip .chCap{display:block;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.08em;margin-bottom:2px}
+.strip .chRow select{width:100%;padding:5px 2px;font-size:13px;min-height:36px}
+.ctl{margin:6px 0}
+.ctl .cap{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.ctl .val{color:var(--yellow);font-size:13px;min-width:30px;text-align:right}
+.ctl input[type=range]{width:100%;height:30px;margin:0;accent-color:var(--blue);cursor:pointer;touch-action:pan-y}
+.ctl.fx1 input{accent-color:var(--purple)} .ctl.fx2 input{accent-color:var(--orange)}
+.ctl.pan input{accent-color:var(--green)}
+.panScale{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin-top:-3px;padding:0 2px}
+.panScale b{color:var(--green)}
+.faderWrap{display:flex;flex-direction:column;align-items:center;gap:2px;margin:4px 0}
+.faderWrap .cap{font-size:11px;font-weight:700;letter-spacing:.04em}
+.faderWrap .val{color:var(--yellow);font-size:17px;font-weight:700}
+input.vfader{writing-mode:vertical-lr;direction:rtl;width:40px;height:170px;accent-color:var(--blue);cursor:pointer;touch-action:pan-x}
+.msRow{display:flex;gap:4px;margin-top:6px}
+.msRow button{flex:1;min-width:0;padding:8px 1px;font-size:12px;font-weight:700;min-height:40px}
+button.muteBtn.on{background:var(--red);color:#fff;border-color:var(--red)}
+button.soloBtn.on{background:var(--yellow);color:#221a00;border-color:var(--yellow)}
+#masterBox{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+#masterBox input[type=range]{width:min(420px,80vw);height:44px;accent-color:var(--red);cursor:pointer}
+#masterVal{color:var(--yellow);font-size:24px;font-weight:700;min-width:52px}
+#scenes{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+.scene{background:var(--panel2);border:1px solid #3a465f;border-radius:10px;padding:8px;text-align:center;min-width:0}
+.scene button{width:100%;font-weight:700;font-size:15px;margin-bottom:8px;padding:9px 2px}
+.scene button.filled{border-color:var(--green)}
+.scene button.active{background:var(--green);color:#061f0d}
+.scene input{width:100%;text-align:center}
+.assign{display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid #3a465f;
+border-radius:10px;padding:8px 12px}
+.assign b{min-width:86px}
+@media(max-width:1100px){#scenes{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:560px){#scenes{grid-template-columns:repeat(2,1fr)}
+header h1,header .subtitle{font-size:18px}input.vfader{height:150px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>MCM<span>-16</span></h1>
+    <div class="subtitle">16-Ch MIDI CONTROLLER MIXER</div>
+  </div>
+  <span class="by">16 tracks &middot; volume, pan, Effect 1 &amp; 2 sends &middot; by JCB Designs</span>
+</header>
+
+<main>
+<div id="status">Press FIND MY MIDI, pick your MIDI output, then move a fader. Best in Chrome or Edge.</div>
+
+<section class="panel">
+  <h2>1. Your MIDI gear</h2>
+  <div class="row">
+    <button id="midiBtn" class="big">FIND MY MIDI</button>
+    <label>MIDI in (from your gear) <select id="midiIn"><option value="">Press FIND MY MIDI first</option></select></label>
+    <label>MIDI out (to your gear) <select id="midiOut"><option value="">Press FIND MY MIDI first</option></select></label>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="followIncoming" checked> Follow knobs moved on my gear (incoming MIDI moves the strips)</label>
+    <small>Nothing is uploaded - everything stays on this computer.</small>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>2. Transport and master</h2>
+  <div class="row">
+    <button id="stopBtn" class="big">&#9632; STOP</button>
+    <button id="playBtn" class="big">&#9654; PLAY</button>
+    <button id="startBtn" class="big">&#9198; START (from the top)</button>
+    <button id="sendAllBtn" class="big">SEND ALL / SNAPSHOT</button>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="clockOn"> Send MIDI clock while playing</label>
+    <label>Tempo <input id="bpm" type="number" min="20" max="300" step="0.1" value="120"> BPM</label>
+    <button id="tapBtn">TAP TEMPO</button>
+    <label>MMC device ID <input id="mmcId" type="number" min="0" max="127" value="127"></label>
+    <small>127 talks to everything. Only change it if your gear asks for a number.</small>
+  </div>
+  <div id="masterBox">
+    <b>MASTER VOLUME</b>
+    <input id="masterFader" type="range" min="0" max="127" step="1" value="100" aria-label="Master volume">
+    <span id="masterVal">100</span>
+    <label>on MIDI channel
+      <select id="masterChannel"></select>
+    </label>
+    <small>Sends volume (CC 7) on that one channel. SEND ALL sends every strip and the master at once, so your gear matches the screen.</small>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>3. The mixer - 16 tracks, side by side</h2>
+  <div id="mixerWrap"><div id="mixer"></div></div>
+  <p><small>All 16 tracks sit in one row, like a real mixing desk - widen the window to see them all, or scroll sideways on a narrower screen. FX 1 and FX 2 on each strip are the Effect 1 and Effect 2 sends. Each track sends on its own MIDI channel (track 1 = channel 1, and so on - change it on the strip if your gear is set up differently).
+  Double-click PAN to put it back in the center. MUTE silences a track; SOLO lets only the soloed tracks through.
+  Use the mouse, touch, or click a slider and use the arrow keys.</small></p>
+</section>
+
+<section class="panel">
+  <h2>4. Scenes - whole mixer settings, one click</h2>
+  <div class="row">
+    <button id="saveModeBtn" class="big">SAVE MODE: OFF</button>
+    <small>Turn SAVE MODE on, then click a scene to store the mixer into it. Turn it off, then click a scene to bring it back (it sends everything). You can type a name under each scene. Scenes are kept in this browser automatically.</small>
+  </div>
+  <div id="scenes"></div>
+  <div class="row" style="margin-top:12px">
+    <button id="exportBtn">EXPORT SCENES TO A FILE</button>
+    <button id="importBtn">IMPORT SCENES FROM A FILE</button>
+    <input type="file" id="importFile" accept=".mcm16,.mm16,application/json" hidden>
+    <small>The file ends in .mcm16 - keep it with your song files as a backup. Older .mm16 scene files still import fine.</small>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>5. Which CC numbers the controls send</h2>
+  <div class="row">
+    <button id="learnBtn" class="big">LEARN</button>
+    <small>To teach it: press LEARN, click the kind of control you want to teach (any volume, pan, FX 1 or FX 2), then move that knob on your gear. The MCM-16 copies its CC number. Or just type the numbers here:</small>
+  </div>
+  <div class="row" id="assignRow"></div>
+  <div class="row">
+    <button id="resetCcBtn">BACK TO STANDARD NUMBERS (7 / 10 / 91 / 93)</button>
+    <small>Standard: volume CC 7, pan CC 10, Effect 1 send CC 91, Effect 2 send CC 93.</small>
+  </div>
+</section>
+
+<p><small>MCM-16 MIDI Controller Mixer for Windows 10, by JCB Designs. A strictly-MIDI mixer controller:
+it sends and receives MIDI control messages only - it makes no sound of its own.</small></p>
+</main>
+
+<script>
+/*__CORE__*/
+</script>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>

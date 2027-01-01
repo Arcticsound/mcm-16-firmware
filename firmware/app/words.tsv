@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+# TODO: replace with the real published words URL before any release.
+# url: https://example.invalid/mcm-16/words/
+# MCM-16's words for a screen reader (fm1-reader): screen text <TAB> what to say.
+MCM-16	M C M 16
+FX1	effect 1 send
+FX2	effect 2 send
+MMC	M M C

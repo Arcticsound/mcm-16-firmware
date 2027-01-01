@@ -1,0 +1,122 @@
+# MCM-16 simulator test 2: Bluetooth MIDI (peripheral +
+# central BLE OTHER) and USB host. Setup rows: 11 BLUETOOTH,
+# 12 BLE OTHER, 13 USB HOST.
+
+wait 600
+expect home 1
+expect ble_on 0
+expect usb_host 0
+
+# --- BLUETOOTH on (setup row 11) ---
+tap SEQ
+wait 60
+tap EDIT
+wait 60
+expect page 2
+spin SELECT 11
+wait 60
+expect setup_row 11
+spin PRESET 1
+wait 1500
+expect ble_on 1
+expect ble 2
+shot ble_on.png
+
+# --- Peripheral: other gear connects; mixer goes out BLE,
+#     knob CCs go out BLE, its CCs follow in ---
+ble connect
+wait 500
+expect ble_conn 1
+tap EDIT
+wait 60
+expect page 1
+out
+spin K3 5
+wait 60
+expect fx11 10
+expect_out BLE B0 5B 0A
+midi BLE B0 07 2A
+wait 60
+expect vol1 42
+ble disconnect
+wait 200
+expect ble_conn 0
+
+# --- Central: BLE OTHER finds and connects the other unit ---
+tap EDIT
+wait 60
+spin SELECT 1
+wait 60
+expect setup_row 12
+spin PRESET 1
+wait 3000
+expect ble_dev 4
+shot ble_connected.png
+tap EDIT
+wait 60
+out
+spin K4 5
+wait 60
+expect fx21 10
+expect_out BLE-DEV B0 5D 0A
+
+# --- BLE OTHER off, BLUETOOTH off ---
+tap EDIT
+wait 60
+spin PRESET -1
+wait 200
+expect ble_dev 0
+spin SELECT -1
+wait 60
+expect setup_row 11
+spin PRESET -1
+wait 200
+expect ble_on 0
+
+# --- USB HOST on (setup row 13): other gear on the cable ---
+spin SELECT 2
+wait 60
+expect setup_row 13
+spin PRESET 1
+wait 100
+expect usb_host 1
+expect usbh_state 1
+usbh plug MCM-16
+wait 600
+expect usbh_state 2
+shot usbhost_connected.png
+tap EDIT
+wait 60
+expect page 1
+out
+spin K1 5
+wait 60
+expect vol1 52
+expect_out USBH B0 07 34
+expect_no_out USB B0 07 34
+# Transport + clock go to the hosted gear too.
+out
+tap REC
+wait 60
+expect playing 1
+expect_out USBH FA 00 00
+wait 1000
+expect usbh_clocks >40
+tap FX
+wait 60
+expect playing 0
+# Its notes come in and thru to... nowhere else (no BLE);
+# a matching CC follows in.
+usbh midi B0 07 40
+wait 60
+expect vol1 64
+
+# --- USB HOST off: computer again ---
+tap EDIT
+wait 60
+spin PRESET -1
+wait 200
+expect usb_host 0
+tap GLO
+wait 60
+expect home 1

@@ -1,0 +1,35 @@
+# MCM-16 MIDI Controller Mixer build settings for
+# fm1-base's tools/build.py.
+# Build from the vendored fm1-base in the MIRAGE-1 tree
+# (read-only use; see ../README.md for the exact commands):
+#   cd path/to/fm1-base
+#   python3 tools/build.py path/to/mcm-16/firmware/app --host
+#   python3 tools/build.py path/to/mcm-16/firmware/app
+name = "MCM-16"
+id_prefix = "FM-1_34"          # package identity FM-1_3400,
+                               # distinct from MIRAGE-1's
+                               # FM-1_31, RT8's FM-1_32, DX-1's
+                               # FM-1_33
+usb_manufacturer = "JCB"
+usb_product = "MCM-16"
+o2 = ["mm16.c"]                # the mixer core, its own unit
+words = "words.tsv"
+ble = true                     # Bluetooth MIDI: other gear
+                               # connects to the MCM-16
+                               # (peripheral)
+ble_stack = "own"              # fm1-base own stack, no JieLi lib
+ble_pairing = true             # pairing + bond kept in OBJ_BLE
+ble_central = true             # and MCM-16 connects to the other
+                               # FM-1/gear (setup: BLUETOOTH,
+                               # BLE OTHER)
+usb_host = true                # USB port can host other gear
+                               # (setup: USB HOST; no computer
+                               # then)
+# No companion loader: settings and scenes live on the unit.
+licence = "MIT"                # app licence; fm1-base stays MPL-2.0
+author = "John"
+title = "MCM-16 MIDI Controller Mixer"
+tagline = "16-track MIDI mixer controller for the FM-1"
+description = "MCM-16 MIDI Controller Mixer for the M-VAVE FM-1: a strictly-MIDI mixer controller with 16 tracks of volume, pan, Effect 1 send and Effect 2 send, mute and solo, 8 scenes, master volume, and transport (Stop / Play / Start with MMC and 24 PPQN clock). USB MIDI, USB host and Bluetooth MIDI. No audio of its own - it drives your mixer, recorder or DAW."
+tags = ["synth", "utility"]
+credits = "Built on fm1-base (MPL-2.0) and felucca-bsp (MPL-2.0)."

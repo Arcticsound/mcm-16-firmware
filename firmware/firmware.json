@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "mcm-16",
+  "name": "MCM-16 MIDI Controller Mixer",
+  "author": "John",
+  "license": "MIT",
+  "tagline": "16-track MIDI mixer controller for the FM-1",
+  "description": "MCM-16 MIDI Controller Mixer for the M-VAVE FM-1: a strictly-MIDI mixer controller with 16 tracks of volume, pan, Effect 1 send and Effect 2 send, mute and solo, 8 scenes, master volume, and transport (Stop / Play / Start with MMC and 24 PPQN clock). USB MIDI, USB host and Bluetooth MIDI. No audio of its own - it drives your mixer, recorder or DAW.",
+  "tags": ["synth", "utility"],
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["bluetooth-midi", "bluetooth-midi-devices", "usb-audio-in", "usb-audio-out", "usb-midi-host", "velocity", "pressure", "screen-reader"]
+  },
+  "credits": "Built on fm1-base (MPL-2.0) and felucca-bsp (MPL-2.0)."
+}
